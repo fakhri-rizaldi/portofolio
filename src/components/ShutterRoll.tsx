@@ -531,14 +531,32 @@ export default function ShutterRollTemplate({ height = "100svh", preloader = tru
   }, [])
 
   // the arrows under the phone jump the page to a film
-  const jump = (dir: number) => {
+  // gulir ke skill ke-n: posisinya ditentukan progres reel, bukan letak elemen (layar reel sticky)
+  const toSkill = (n: number, behavior: ScrollBehavior = "smooth") => {
     const rl = reel.current, st = stage.current
     if (!rl || !st) return
-    const next = Math.max(0, Math.min(STOCKS.length - 1, Math.max(0, stock) + dir))
     const H = st.clientHeight
-    const top = window.scrollY + rl.getBoundingClientRect().top + (REEL.foldTo + next * REEL.stockLen + 0.35) * H
-    window.scrollTo({ top, behavior: "smooth" })
+    const top = window.scrollY + rl.getBoundingClientRect().top + (REEL.foldTo + n * REEL.stockLen + 0.35) * H
+    window.scrollTo({ top, behavior })
   }
+  const jump = (dir: number) => toSkill(Math.max(0, Math.min(STOCKS.length - 1, Math.max(0, stock) + dir)))
+
+  // link "#skill" (navbar, footer) tidak bisa memakai lompatan anchor biasa: targetnya di dalam layar sticky
+  // yang selalu "terlihat", jadi browser diam. Tangkap kliknya dan gulir sendiri; juga saat dibuka dengan /#skill.
+  useEffect(() => {
+    const onClick = (e: MouseEvent) => {
+      if (!(e.target instanceof Element) || !e.target.closest('a[href="#skill"]')) return
+      e.preventDefault()
+      toSkill(0)
+      history.replaceState(null, "", "#skill")
+    }
+    document.addEventListener("click", onClick)
+    return () => document.removeEventListener("click", onClick)
+  })
+  useEffect(() => {
+    if (phase === "open" && location.hash === "#skill") toSkill(0, "auto")
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase])
 
   const cur = STOCKS[Math.max(0, stock)]
   return (
